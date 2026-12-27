@@ -1,28 +1,43 @@
-# APK to IPK Converter
+# APK to webOS IPK Converter
 
-Ferramenta em Python para download, engenharia reversa (decompile) de apps Android (.apk) e empacotamento como pacote .ipk (formato opkg / OpenWrt / webOS / embedded Linux).
+Ferramenta em Python para download, engenharia reversa de apps Android (.apk) e geração de pacotes `.ipk` **compatíveis com webOS** (LG Smart TVs).
+
+## Compatibilidade
+
+Gerado para dispositivos **webOS 4.5 (final de 2019) até webOS 26 (2026)**.
+
+- Usa `appinfo.json` conservador (campos estáveis desde webOS 4.x).
+- Tipo `web` (HTML/JS), sem serviços Node.js ou binários nativos.
+- Resolução padrão 1920x1080 (funciona também em 720p).
+- Sem APIs modernas que quebram em TVs antigas.
+
+## Validação de Segurança
+
+Antes de gerar o `.ipk`, a ferramenta valida:
+
+- Presença de `appinfo.json`, `index.html` e `icon.png`.
+- Formato correto da versão (`X.Y.Z`).
+- Ausência de binários executáveis perigosos.
+- Tamanho do pacote (limite de 100 MB).
+- Estrutura de diretórios webOS (`/usr/palm/applications/<id>/`).
+
+Se a validação falhar, o processo é abortado com mensagem clara — o arquivo não é gerado.
 
 ## Aviso Importante
 
-**Conversão direta e funcional de APK para IPK não é possível** de forma automática. APKs são para Android (Dalvik/ART, Java/Kotlin + recursos Android). IPKs são pacotes para sistemas Linux embarcados com opkg (OpenWrt, Yocto, webOS, etc.).
+**Conversão direta e funcional de APK Android para app webOS não é possível.**
 
-Esta ferramenta:
-1. Baixa o APK de uma URL.
-2. Faz engenharia reversa completa com **apktool** (manifest, smali, recursos, assets).
-3. Extrai metadados (package name, version, permissions, etc.).
-4. Cria um pacote .ipk válido contendo os arquivos extraídos + metadados no formato control.
-5. O .ipk pode ser instalado via `opkg install` em dispositivos compatíveis, extraindo os arquivos para o filesystem. **Não executa o app Android** — para isso seria necessário portar o código ou usar um runtime Android (como Anbox, Waydroid, ou similar) no sistema alvo.
+O que a ferramenta faz:
+1. Baixa o APK.
+2. Faz engenharia reversa completa com **apktool**.
+3. Extrai metadados e recursos úteis (imagens, etc.).
+4. Gera um **app webOS básico** (`index.html` + `appinfo.json`) com os metadados.
+5. Valida a segurança.
+6. Empacota como `.ipk` pronto para instalação via Developer Mode ou Homebrew Channel.
 
-Ideal para análise, extração de recursos, ou criação de pacotes base para porting manual.
+O app resultante é um shell webOS que mostra informações do APK original. Para funcionalidade completa, é necessário portar a lógica para HTML/JavaScript.
 
-## Requisitos
-
-- Python 3.10+
-- Java (JRE/JDK 8+) — para apktool
-- `ar` e `tar` (geralmente presentes no Linux)
-- `wget` ou `curl` (para download do apktool)
-
-## Instalação
+## Instalação e Uso
 
 ```bash
 git clone git@github.com:ttatim/clarotv-.git
@@ -34,34 +49,14 @@ bash scripts/install_deps.sh
 python app.py
 ```
 
-Acesse: http://localhost:5000
+Acesse `http://localhost:5000`, informe a URL do APK e baixe o `.ipk` validado.
 
-## Uso da Interface Web
+## Estrutura
 
-1. Informe a URL do APK (ex: link direto de APKMirror, APKPure, etc.).
-2. Clique em "Converter".
-3. Aguarde o processamento (download + decompile + package).
-4. Baixe o arquivo .ipk gerado.
-
-## Estrutura do Projeto
-
-- `app.py` — Servidor Flask + rotas web
-- `converter.py` — Lógica de download, reverse engineering e criação do IPK
-- `templates/index.html` — Interface web
-- `scripts/install_deps.sh` — Baixa apktool.jar e configura
-- `tools/` — apktool.jar (baixado pelo script)
-- `requirements.txt`
-
-## Limitações
-
-- Não assina o IPK (opcional em muitos sistemas).
-- Não recompila smali para binário nativo.
-- Tamanho do APK limitado pela memória/tempo de processamento.
-- Algumas APKs protegidas (obfuscated, split APKs) podem falhar parcialmente.
-
-## Contribuindo
-
-Pull requests bem-vindos. Foque em melhorias no parsing de metadados ou suporte a mais formatos de target.
+- `app.py` — Interface web Flask
+- `converter.py` — Pipeline completo (download → reverse → estrutura webOS → validação → IPK)
+- `templates/index.html` — UI
+- `scripts/install_deps.sh` — Baixa apktool.jar
 
 ## Licença
 
